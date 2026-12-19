@@ -1,63 +1,332 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zipit — All-in-One File Studio</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('zipit-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="logo-mark" aria-hidden="true">Z</div>
-      <div>
-        <h1>Zipit</h1>
-        <p class="tagline">Privacy-first file studio · Local browser processing</p>
+    <div class="topbar-left">
+      <button
+        id="sidebarToggle"
+        class="icon-btn mobile-only"
+        type="button"
+        aria-label="Toggle workspace sidebar"
+        aria-controls="sidebar"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+
+      <div class="brand">
+        <div class="logo-mark" aria-hidden="true">Z</div>
+        <div class="brand-text">
+          <h1>Zipit</h1>
+          <p class="tagline">All-in-one file studio</p>
+        </div>
       </div>
     </div>
-    <nav class="topbar-links" aria-label="Project links">
-      <a href="https://github.com/shaquib01/Zipit" target="_blank" rel="noopener">Upstream</a>
-      <a href="https://github.com/imprincek05/Zipit" target="_blank" rel="noopener">Fork</a>
-      <button id="themeToggle" class="btn btn-ghost" type="button" title="Toggle theme">Light mode</button>
-    </nav>
+
+    <div class="topbar-right">
+      <span class="privacy-pill" title="All files stay in your browser">
+        <span class="status-dot" aria-hidden="true"></span>
+        Local &amp; private
+      </span>
+
+      <button id="topbarUploadBtn" class="btn btn-primary btn-sm" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4" />
+          <polyline points="7 9 12 4 17 9" />
+          <path d="M4 20h16" />
+        </svg>
+        <span>Upload</span>
+      </button>
+
+      <nav class="topbar-links" aria-label="Project links">
+        <a href="https://github.com/shaquib01/Zipit" target="_blank" rel="noopener">Upstream</a>
+        <a href="https://github.com/imprincek05/Zipit" target="_blank" rel="noopener">Fork</a>
+      </nav>
+
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg id="themeIconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg id="themeIconSun" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+      </button>
+    </div>
   </header>
 
-  <main class="container">
-    <section class="upload-section" aria-label="File upload">
-      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload files by dropping them here or pressing Enter">
-        <input id="fileInput" type="file" multiple hidden />
-        <div class="drop-icon" aria-hidden="true">↑</div>
-        <h2>Drop files here to start editing</h2>
-        <p>Images, Text/CSV/Code, PDFs, or ZIP archives — everything stays on your device.</p>
-        <button id="browseBtn" class="btn btn-primary" type="button">Browse files</button>
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Tools and uploaded files">
+      <div class="sidebar-mobile-header mobile-only">
+        <span class="sidebar-section-title">Workspace</span>
+        <button id="sidebarClose" class="icon-btn" type="button" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
-      <div id="queuePanel" class="queue-panel hidden">
+      <section class="sidebar-section">
+        <p class="sidebar-section-title">Tools</p>
+        <nav class="tool-nav" role="tablist" aria-label="Zipit tool modules" aria-orientation="vertical">
+          <button class="tab tool-item active" role="tab" aria-selected="true" data-tab="images" type="button">
+            <span class="tool-icon tool-icon-image" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+            </span>
+            <span class="tool-label">
+              <strong>Images</strong>
+              <small>Resize &amp; convert</small>
+            </span>
+            <span class="nav-count" data-count="images">0</span>
+          </button>
+
+          <button class="tab tool-item" role="tab" aria-selected="false" data-tab="text" type="button">
+            <span class="tool-icon tool-icon-text" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </span>
+            <span class="tool-label">
+              <strong>Text / CSV</strong>
+              <small>Edit &amp; preview</small>
+            </span>
+            <span class="nav-count" data-count="text">0</span>
+          </button>
+
+          <button class="tab tool-item" role="tab" aria-selected="false" data-tab="archives" type="button">
+            <span class="tool-icon tool-icon-archive" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="21 8 21 21 3 21 3 8" />
+                <rect x="1" y="3" width="22" height="5" rx="1" />
+                <line x1="10" y1="12" x2="14" y2="12" />
+              </svg>
+            </span>
+            <span class="tool-label">
+              <strong>Archives / ZIP</strong>
+              <small>Phase 2 planned</small>
+            </span>
+            <span class="nav-count" data-count="archives">0</span>
+          </button>
+
+          <button class="tab tool-item" role="tab" aria-selected="false" data-tab="pdf" type="button">
+            <span class="tool-icon tool-icon-pdf" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <path d="M9 15h6" />
+              </svg>
+            </span>
+            <span class="tool-label">
+              <strong>PDF &amp; Docs</strong>
+              <small>Phase 2 planned</small>
+            </span>
+            <span class="nav-count" data-count="pdf">0</span>
+          </button>
+        </nav>
+      </section>
+
+      <section class="sidebar-section sidebar-queue-section" aria-label="Uploaded files">
         <div class="queue-header">
-          <h3>File queue (<span id="queueCount">0</span>)</h3>
-          <button id="clearQueueBtn" class="btn btn-ghost btn-sm" type="button">Clear all</button>
+          <p class="sidebar-section-title">Uploaded Files (<span id="queueCount">0</span>)</p>
+          <button id="clearQueueBtn" class="link-btn hidden" type="button">Clear all</button>
         </div>
+
+        <div id="queueSearchWrap" class="queue-search hidden">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="queueSearch" type="search" placeholder="Filter by name or format…" aria-label="Filter uploaded files" />
+        </div>
+
+        <div id="queueEmpty" class="queue-empty">
+          <p>No files uploaded yet.</p>
+          <small>Drop files in the workspace or click <strong>Upload</strong>.</small>
+        </div>
+
         <ul id="queueList" class="queue-list"></ul>
-      </div>
-    </section>
 
-    <section class="workspace-section" aria-label="Editing workspace">
-      <div class="tabs" role="tablist" aria-label="Zipit tool modules">
-        <button class="tab active" role="tab" aria-selected="true" data-tab="images">Images</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="text">Text / Code / CSV</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="archives">Archives / ZIP</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="pdf">PDF &amp; Docs</button>
-      </div>
+        <div id="queueSummary" class="queue-summary hidden">
+          <span>Total size</span>
+          <strong id="queueTotalSize">0 B</strong>
+        </div>
+      </section>
 
-      <div id="workspaceContent" class="workspace-card">
-        <!-- Rendered dynamically by web/app.js & web/modules/*.js -->
+      <div class="sidebar-footer">
+        <p>Privacy-first · AGPL-3.0</p>
+        <small>Built by Shaquib Nawaid &amp; Prince Kumar</small>
       </div>
-    </section>
-  </main>
+    </aside>
 
-  <footer class="footer">
-    <p>Zipit Starter Scaffold · Built by Shaquib Nawaid &amp; Prince Kumar · AGPL-3.0</p>
-  </footer>
+    <main class="main-area">
+      <section class="dashboard-header" aria-label="Dashboard overview">
+        <div>
+          <h2>File Workspace</h2>
+          <p class="section-subtitle">Upload, inspect, and edit files locally — nothing leaves your device.</p>
+        </div>
+      </section>
+
+      <section class="kpi-grid" aria-label="Workspace summary">
+        <article class="kpi-card">
+          <div class="kpi-icon kpi-accent" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+              <polyline points="13 2 13 9 20 9" />
+            </svg>
+          </div>
+          <div>
+            <p class="kpi-label">Uploaded files</p>
+            <p id="statFileCount" class="kpi-value">0</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon kpi-success" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3" />
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+            </svg>
+          </div>
+          <div>
+            <p class="kpi-label">Total size</p>
+            <p id="statTotalSize" class="kpi-value">0 B</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon kpi-info" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+          </div>
+          <div>
+            <p class="kpi-label">Active tool</p>
+            <p id="statActiveTool" class="kpi-value kpi-value-sm">Images</p>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-icon kpi-warning" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <polyline points="9 12 11 14 15 10" />
+            </svg>
+          </div>
+          <div>
+            <p class="kpi-label">Processing mode</p>
+            <p class="kpi-value kpi-value-sm">Local only</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="upload-section" aria-label="File upload">
+        <div
+          id="dropZone"
+          class="drop-zone"
+          tabindex="0"
+          role="button"
+          aria-label="Upload files by dropping them here or pressing Enter"
+        >
+          <input id="fileInput" type="file" multiple hidden />
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <h3>Drag &amp; drop files here</h3>
+          <p>Or choose files from your computer — multiple files supported.</p>
+          <div class="drop-actions">
+            <button id="browseBtn" class="btn btn-primary" type="button">Browse files</button>
+          </div>
+          <div class="format-chips" aria-label="Supported formats">
+            <span class="format-chip">PNG · JPG · WebP</span>
+            <span class="format-chip">TXT · MD · CSV · JSON</span>
+            <span class="format-chip">ZIP · RAR · 7Z</span>
+            <span class="format-chip">PDF</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="selectedFileBar" class="selected-file-bar hidden" aria-label="Selected file details">
+        <div class="selected-file-info">
+          <span id="selectedFileBadge" class="badge">FILE</span>
+          <div class="selected-file-text">
+            <strong id="selectedFileName">filename.ext</strong>
+            <span id="selectedFileMeta">0 B · Format · Modified</span>
+          </div>
+        </div>
+        <button id="selectedFileRemove" class="btn btn-ghost btn-sm" type="button">Remove file</button>
+      </section>
+
+      <section class="workspace-section" aria-label="Active tool workspace">
+        <div id="workspaceContent" class="workspace-card">
+          <!-- Rendered dynamically by web/app.js & web/modules/*.js -->
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Zipit · Local browser processing · Built by Shaquib Nawaid &amp; Prince Kumar · AGPL-3.0</p>
+      </footer>
+    </main>
+  </div>
+
+  <div id="dragOverlay" class="drag-overlay hidden" aria-hidden="true">
+    <div class="drag-overlay-card">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+      </div>
+      <h3>Drop files anywhere to add</h3>
+      <p>They will be added straight to your local Zipit queue.</p>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Plain scripts so web/index.html works directly via file:// or any static server -->
   <script src="modules/images.js"></script>

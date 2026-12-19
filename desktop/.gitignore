@@ -1,0 +1,9 @@
+# Node dependencies
+node_modules/
+
+# Rust / Tauri build outputs
+src-tauri/target/
+src-tauri/gen/
+
+# Logs
+*.log
